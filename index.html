@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>宏观研究台</title>
+<style>body{margin:0;background:#f3f6fb;color:#152743;font:16px/1.7 -apple-system,"PingFang SC",sans-serif}main{max-width:420px;margin:18vh auto;padding:28px}h1{font-size:25px}p{color:#53657f}b{color:#205acd}</style></head>
+<body><main><b>宏观研究台</b><h1 id="title">正在打开资料</h1><p id="notice" role="status">正在本机解锁…</p></main>
+<script>
+function show(title,text){
+ document.getElementById('title').textContent=title
+ document.getElementById('notice').textContent=text
+}
+async function openNotes(){
+ const k=location.hash.slice(1)
+ if(!/^[a-zA-Z0-9_-]{43}$/.test(k))return show('需要完整链接','请使用包含 # 及后续字符的完整专属链接，在手机浏览器中打开。')
+ if(!window.crypto?.subtle)return show('请使用系统浏览器','请复制完整链接到 Safari 或 Chrome 中打开。')
+ let data
+ try{
+ const response=await fetch('./notes.bin',{cache:'no-store'})
+ if(!response.ok)throw Error()
+ data=new Uint8Array(await response.arrayBuffer())
+ }catch{return show('资料暂时无法载入','请检查网络后重新载入。')}
+ let html
+ try{
+ const bytes=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0))
+ const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt'])
+ const decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
+ html=new TextDecoder().decode(decoded)
+ }catch{return show('无法解锁','请检查专属链接是否完整，或重新打开原始链接。')}
+ document.open()
+ document.write(html)
+ document.close()
+}
+window.addEventListener('hashchange',()=>location.reload())
+openNotes()
+</script></body></html>
