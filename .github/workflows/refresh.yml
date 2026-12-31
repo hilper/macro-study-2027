@@ -1,0 +1,30 @@
+name: Refresh public indicators
+on:
+  schedule:
+    - cron: '17 10 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['collect.py', '.github/workflows/refresh.yml']
+permissions:
+  contents: write
+concurrency:
+  group: indicators
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect public observations
+        run: python3 collect.py
+      - name: Save observations
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add observations.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Record public data $(date -u +%F)"
+            git push origin HEAD:main
+          fi
